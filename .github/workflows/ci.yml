@@ -14,7 +14,7 @@ env:
   # GOTOOLCHAIN=local, so the exact patch release is installed here.
   # (A floating "1.26" resolves to whatever the runner image caches,
   # which can drift from go.mod and change vuln-scan results.)
-  GO_VERSION: "1.26.11"
+  GO_VERSION: "1.26.12"
 
 jobs:
   # --- Pipeline shape ------------------------------------------------------
