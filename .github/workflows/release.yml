@@ -19,7 +19,7 @@ permissions:
 
 env:
   # Must match the `toolchain` directive in go.mod (see ci.yml for why).
-  GO_VERSION: "1.26.11"
+  GO_VERSION: "1.26.12"
 
 jobs:
   # Gate: tags do not trigger the main CI workflow, so a release must
