@@ -1,0 +1,82 @@
+# GoReleaser v2 — cross-compiled binaries (openframe + openframe-updater).
+# Matrix verified by scripts/build-matrix.sh; pure Go per ADR-0002 so
+# every target is a plain cross-compile. Publishing (GitHub + signed
+# updater flow, ADR-0007) stays owned by the release workflow, which
+# consumes dist/ and re-verifies SHA256SUMS.txt with coreutils format.
+version: 2
+
+project_name: openframe
+
+builds:
+  - id: openframe
+    main: ./cmd/openframe
+    binary: openframe
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin, windows, freebsd]
+    goarch: [amd64, arm64, arm, 386, riscv64, loong64, ppc64le, s390x]
+    goarm: [6, 7]
+    ignore:
+      - {goos: darwin, goarch: arm}
+      - {goos: darwin, goarch: 386}
+      - {goos: darwin, goarch: riscv64}
+      - {goos: darwin, goarch: loong64}
+      - {goos: darwin, goarch: ppc64le}
+      - {goos: darwin, goarch: s390x}
+      - {goos: windows, goarch: arm}
+      - {goos: windows, goarch: riscv64}
+      - {goos: windows, goarch: loong64}
+      - {goos: windows, goarch: ppc64le}
+      - {goos: windows, goarch: s390x}
+      - {goos: freebsd, goarch: arm}
+      - {goos: freebsd, goarch: riscv64}
+      - {goos: freebsd, goarch: loong64}
+      - {goos: freebsd, goarch: ppc64le}
+      - {goos: freebsd, goarch: s390x}
+      - {goos: linux, goarch: arm, goarm: 3}
+    ldflags:
+      - -s -w
+      - -X github.com/matthewgall/openframe/internal/version.Version={{.Version}}
+      - -X github.com/matthewgall/openframe/internal/version.Commit={{.ShortCommit}}
+      - -X github.com/matthewgall/openframe/internal/version.Date={{.Date}}
+
+  - id: openframe-updater
+    main: ./cmd/openframe-updater
+    binary: openframe-updater
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin, windows, freebsd]
+    goarch: [amd64, arm64, arm, 386, riscv64, loong64, ppc64le, s390x]
+    goarm: [6, 7]
+    ignore:
+      - {goos: darwin, goarch: arm}
+      - {goos: darwin, goarch: 386}
+      - {goos: darwin, goarch: riscv64}
+      - {goos: darwin, goarch: loong64}
+      - {goos: darwin, goarch: ppc64le}
+      - {goos: darwin, goarch: s390x}
+      - {goos: windows, goarch: arm}
+      - {goos: windows, goarch: riscv64}
+      - {goos: windows, goarch: loong64}
+      - {goos: windows, goarch: ppc64le}
+      - {goos: windows, goarch: s390x}
+      - {goos: freebsd, goarch: arm}
+      - {goos: freebsd, goarch: riscv64}
+      - {goos: freebsd, goarch: loong64}
+      - {goos: freebsd, goarch: ppc64le}
+      - {goos: freebsd, goarch: s390x}
+      - {goos: linux, goarch: arm, goarm: 3}
+    ldflags:
+      - -s -w
+      - -X github.com/matthewgall/openframe/internal/version.Version={{.Version}}
+      - -X github.com/matthewgall/openframe/internal/version.Commit={{.ShortCommit}}
+      - -X github.com/matthewgall/openframe/internal/version.Date={{.Date}}
+
+archives:
+  # One tar.gz per platform containing BOTH binaries (goreleaser
+  # default grouping). Deliberate: format=binary ignores name_template
+  # in v2.20 and stages per-CPU directories, desyncing SHA256SUMS.txt
+  # from the files the publish gate verifies.
+
+checksum:
+  name_template: SHA256SUMS.txt
+
+dist: dist

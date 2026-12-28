@@ -31,27 +31,17 @@ build: ## Build openframe for the host platform
 # All supported cross-compile targets (M7): the codebase is pure Go
 # (CGO_ENABLED=0, no cgo), so every verified Go os/arch combination is
 # supported; ARM is offered as v6 (32-bit Pi Zero/1) and v7 (Pi 3/4).
-# Format: "GOOS GOARCH NAME GOARM" (GOARM only when GOARCH=arm).
+# Cross-compile matrix is owned by GoReleaser (.goreleaser.yaml).
+# Supported-platform sweep: scripts/build-matrix.sh
 
 .PHONY: build-all
-build-all: ## Cross-build every supported target (frame + updater)
-	@for t in \
-		"linux amd64 amd64" "linux arm64 arm64" "linux 386 386" \
-		"linux riscv64 riscv64" "linux arm armv6 6" "linux arm armv7 7" \
-		"darwin amd64 amd64" "darwin arm64 arm64" \
-		"windows amd64 amd64" "windows arm64 arm64"; do \
-		set -- $$t; os=$$1; arch=$$2; name=$$3; goarm=$$4; \
-		for c in $(CMDS); do \
-			out=$(DIST)/openframe-$$os-$$name/$$c; \
-			[ "$$os" = "windows" ] && out="$$out.exe"; \
-			CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch GOARM=$$goarm $(GO) build -ldflags "$(LDFLAGS)" -o "$$out" ./cmd/$$c || exit 1; \
-		done; \
-	done
-	$(MAKE) checksums
+build-all: ## Cross-build every supported target (frame + updater) via goreleaser
+	goreleaser release --snapshot --clean --skip=publish
+	goreleaser build --snapshot --clean --single-target -o $(DIST)/openframe-local ## host-arch convenience copy
 
 .PHONY: checksums
-checksums: ## SHA-256 checksums for dist artifacts (all targets)
-	cd $(DIST) && find . -type f ! -name SHA256SUMS.txt -exec sha256sum {} \; | sort -k2 > SHA256SUMS.txt
+checksums: ## (goreleaser writes SHA256SUMS.txt itself; target kept for muscle memory)
+	@echo "checksums are produced by goreleaser (dist/SHA256SUMS.txt)"
 
 ## --- Web admin UI -------------------------------------------------------
 

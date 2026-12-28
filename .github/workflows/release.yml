@@ -36,49 +36,29 @@ jobs:
       - name: Test
         run: go test ./... -race -count=1
 
-  # Both binaries ship in every release (frame + privileged updater,
-  # M6) for every supported target — the codebase is pure Go, so all
-  # of these are plain cross-compiles in one warm-cache runner.
+  # Both binaries ship in every release (frame + privileged updater)
+  # across the verified cross-compile matrix. GoReleaser owns the
+  # matrix + naming + SHA256SUMS (.goreleaser.yaml); the supported
+  # platform set is reproducible via scripts/build-matrix.sh.
   release:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # goreleaser reads tags for version metadata
       - uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
       - name: Build (all targets, both binaries)
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean --skip=publish
         env:
-          CGO_ENABLED: "0"
-        run: |
-          VERSION=${GITHUB_REF_NAME#v}
-          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          LDFLAGS="-s -w \
-            -X github.com/matthewgall/openframe/internal/version.Version=${VERSION} \
-            -X github.com/matthewgall/openframe/internal/version.Commit=${GITHUB_SHA::12} \
-            -X github.com/matthewgall/openframe/internal/version.Date=${DATE}"
-          mkdir -p dist
-          build() { # os arch name [goarm]
-            os=$1; arch=$2; name=$3; goarm=$4
-            for c in openframe openframe-updater; do
-              out="dist/openframe-${os}-${name}/${c}"
-              [ "$os" = "windows" ] && out="${out}.exe"
-              GOOS="$os" GOARCH="$arch" GOARM="$goarm" go build -trimpath -ldflags "$LDFLAGS" -o "$out" "./cmd/$c"
-              echo "built ${out}"
-            done
-          }
-          build linux   amd64   amd64
-          build linux   arm64   arm64
-          build linux   386     386
-          build linux   riscv64 riscv64
-          build linux   arm     armv6 6
-          build linux   arm     armv7 7
-          build darwin  amd64   amd64
-          build darwin  arm64   arm64
-          build windows amd64   amd64
-          build windows arm64   arm64
-          (cd dist && find . -type f ! -name SHA256SUMS.txt -exec sha256sum {} \; | sort -k2 > SHA256SUMS.txt)
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-artifact@v7
         with:
           name: openframe-release
